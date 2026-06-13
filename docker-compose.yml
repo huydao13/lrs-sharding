@@ -1,0 +1,95 @@
+version: '3.9'
+
+services:
+
+  # ===== 3 PostgreSQL Shards =====
+  pg-shard-0:
+    image: postgres:15-alpine
+    container_name: pg-shard-0
+    environment:
+      POSTGRES_DB: lrs_shard0
+      POSTGRES_USER: lrs
+      POSTGRES_PASSWORD: lrs123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg0-data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - lrs-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lrs -d lrs_shard0"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pg-shard-1:
+    image: postgres:15-alpine
+    container_name: pg-shard-1
+    environment:
+      POSTGRES_DB: lrs_shard1
+      POSTGRES_USER: lrs
+      POSTGRES_PASSWORD: lrs123
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg1-data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - lrs-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lrs -d lrs_shard1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pg-shard-2:
+    image: postgres:15-alpine
+    container_name: pg-shard-2
+    environment:
+      POSTGRES_DB: lrs_shard2
+      POSTGRES_USER: lrs
+      POSTGRES_PASSWORD: lrs123
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg2-data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - lrs-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lrs -d lrs_shard2"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ===== Spring Boot LRS App =====
+  lrs-app:
+    build: .
+    container_name: lrs-app
+    ports:
+      - "8080:8080"
+    environment:
+      SHARD0_URL: jdbc:postgresql://pg-shard-0:5432/lrs_shard0
+      SHARD1_URL: jdbc:postgresql://pg-shard-1:5432/lrs_shard1
+      SHARD2_URL: jdbc:postgresql://pg-shard-2:5432/lrs_shard2
+      DB_USER: lrs
+      DB_PASSWORD: lrs123
+    depends_on:
+      pg-shard-0:
+        condition: service_healthy
+      pg-shard-1:
+        condition: service_healthy
+      pg-shard-2:
+        condition: service_healthy
+    networks:
+      - lrs-net
+
+networks:
+  lrs-net:
+    driver: bridge
+
+volumes:
+  pg0-data:
+  pg1-data:
+  pg2-data:

@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: lrs-sharding
+
+  # Tắt Spring Boot auto-configure DataSource
+  # vì mình tự quản lý 3 DataSource
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+
+server:
+  port: 8080
+
+# Đọc từ environment variable (docker-compose truyền vào)
+shard0:
+  url: ${SHARD0_URL:jdbc:postgresql://localhost:5432/lrs_shard0}
+
+shard1:
+  url: ${SHARD1_URL:jdbc:postgresql://localhost:5433/lrs_shard1}
+
+shard2:
+  url: ${SHARD2_URL:jdbc:postgresql://localhost:5434/lrs_shard2}
+
+db:
+  username: ${DB_USER:lrs}
+  password: ${DB_PASSWORD:lrs123}
+
+logging:
+  level:
+    com.lrs: DEBUG
+    org.springframework.jdbc: DEBUG  # Xem SQL thật sự chạy
